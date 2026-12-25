@@ -238,3 +238,21 @@ export async function linkBarcodeToProduct(barcode: string, productName: string)
   );
   if (error) throw error;
 }
+
+// Supabase returns at most 1000 rows per request, so load products page by page.
+export async function fetchAllProducts(summaryId: string) {
+  const PAGE = 1000;
+  const all: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("summary_id", summaryId)
+      .order("created_at")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    all.push(...(data ?? []));
+    if (!data || data.length < PAGE) return { data: all, error: null };
+  }
+}
